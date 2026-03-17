@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Titanic Survival Predictor</title>
+    <style>
+        :root {
+            --marine: #1e3a8a;
+            --orange: #f97316;
+            --orange-hover: #ea580c;
+            --light-bg: #f1f5f9;
+        }
+
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: var(--light-bg); 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .card { 
+            background: white; 
+            padding: 2.5rem; 
+            border-radius: 15px; 
+            box-shadow: 0 10px 25px rgba(30, 58, 138, 0.1); 
+            width: 100%;
+            max-width: 450px;
+            border-top: 8px solid var(--marine);
+        }
+
+        h2 { 
+    color: var(--marine); 
+    text-align: center; 
+    margin-bottom: 1.5rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    
+    /* L'encadrement orange */
+    border: 3px solid var(--orange);
+    padding: 10px;
+    border-radius: 8px;
+    display: inline-block; /* Pour que le cadre s'adapte à la taille du texte */
+    width: 100%; /* Ou garde 100% pour toute la largeur de la carte */
+    box-sizing: border-box;
+}
+
+        .form-group { margin-bottom: 1.2rem; }
+
+        label { 
+            display: block; 
+            margin-bottom: 0.5rem; 
+            font-weight: 600; 
+            color: #475569;
+        }
+
+        input, select { 
+            width: 100%; 
+            padding: 0.75rem; 
+            border: 2px solid #e2e8f0; 
+            border-radius: 8px; 
+            transition: border-color 0.3s;
+            box-sizing: border-box;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--orange);
+        }
+
+        button { 
+            width: 100%; 
+            padding: 1rem; 
+            background-color: var(--orange); 
+            color: white; 
+            border: none; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-weight: bold; 
+            font-size: 1rem;
+            transition: all 0.3s;
+            margin-top: 1rem;
+        }
+
+        button:hover { 
+            background-color: var(--orange-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(249, 115, 22, 0.3);
+        }
+
+        #result { 
+            margin-top: 2rem; 
+            padding: 1.5rem; 
+            border-radius: 10px; 
+            display: none; 
+            text-align: center;
+            border: 2px solid var(--marine);
+            background-color: #fff;
+        }
+
+        .result-value {
+            display: block;
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--marine);
+            margin-top: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>Titanic Predicteur de vie</h2>
+        <form id="predict-form">
+            {% csrf_token %}
+            <div class="form-group">
+                <label>Classe du passager</label>
+                <select name="pclass">
+                    <option value="1">1ère Classe (Luxe)</option>
+                    <option value="2">2ème Classe (Standard)</option>
+                    <option value="3">3ème Classe (Éco)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Sexe</label>
+                <select name="sex">
+                    <option value="male">Homme</option>
+                    <option value="female">Femme</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Âge</label>
+                <input type="number" name="age" value="25" min="0" max="100" required>
+            </div>
+            <div class="form-group">
+                <label>Prix du billet ($)</label>
+                <input type="number" name="fare" value="50" min="0" required>
+            </div>
+            <button type="submit">ANALYSEZ LES CHANCES</button>
+        </form>
+        <div id="result">
+            <span style="color: #64748b;">Probabilité de survie :</span>
+            <span id="prediction-text" class="result-value">--%</span>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('predict-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const btn = e.target.querySelector('button');
+            btn.innerText = "Calcul en cours...";
+            btn.style.opacity = "0.7";
+
+            const formData = new FormData(e.target);
+            try {
+                const response = await fetch('/predict/', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+                const resDiv = document.getElementById('result');
+                const resText = document.getElementById('prediction-text');
+                
+                resDiv.style.display = 'block';
+                if(data.success) {
+                    resText.innerText = data.predictions.RF.replace('Survie: ', '');
+                } else {
+                    resText.innerText = "Erreur";
+                    resText.style.color = "red";
+                }
+            } catch (error) {
+                alert("Erreur de connexion au serveur");
+            } finally {
+                btn.innerText = "ANALYSER LES CHANCES";
+                btn.style.opacity = "1";
+            }
+        };
+    </script>
+</body>
+</html>
